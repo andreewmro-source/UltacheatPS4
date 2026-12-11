@@ -21,4 +21,5 @@ jobs:
       - run: gh release create v1.0 UltraCheatMenu.prx --title "UltraCheatMenu PS4" --notes "PRX" || gh release upload v1.0 UltraCheatMenu.prx --clobber
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
           
