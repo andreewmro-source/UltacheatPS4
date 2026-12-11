@@ -1,0 +1,24 @@
+name: Build PRX
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - run: git init && git remote add origin "https://github.com" && git fetch --depth=1 origin "$GITHUB_SHA" && git checkout FETCH_HEAD
+      - run: sudo apt-get update && sudo apt-get install -y clang lld unzip
+      - run: gh release download v0.5.3 -R OpenOrbis/OpenOrbis-PS4-Toolchain -p "*.zip" -O tc.zip
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: sudo mkdir -p /opt/oo && sudo unzip -q tc.zip -d /opt/oo
+      - run: |
+          INC=$(find /opt/oo -name "include" -type d | head -n 1)
+          ROOT=$(dirname "$INC")
+          clang++ --target=x86_64-pc-freebsd12-elf -fPIC -shared -O2 -I"$ROOT/include" -L"$ROOT/lib" Main.cpp -o menu.o -lkernel -lc -lc++
+          chmod +x "$ROOT/bin/linux/create-fself"
+          "$ROOT/bin/linux/create-fself" -in=menu.o --out=UltraCheatMenu.prx --lib=UltraCheatMenu.prx --paid=0x3800000000000011
+      - run: gh release create v1.0 UltraCheatMenu.prx --title "UltraCheatMenu PS4" --notes "PRX" || gh release upload v1.0 UltraCheatMenu.prx --clobber
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          
