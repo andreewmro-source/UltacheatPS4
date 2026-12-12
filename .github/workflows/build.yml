@@ -1,33 +1,22 @@
-name: Build PS4 PRX Menu
+name: Build PRX
 on: [push]
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - na
-        uses: actions/checkout@v4
-
-      - name: Install OpenOrbis Toolchain
-        run: |
-          sudo apt-get update && sudo apt-get install -y clang lld curl tar
-          sudo mkdir -p /opt/OpenOrbis-PS4-Toolchain
-          curl -L https://github.com | sudo tar -xz -C /opt/OpenOrbis-PS4-Toolchain
-
-      - name: Compile UltraCheatMenu.prx
-        run: |
-          clang++ --target=x86_64-pc-freebsd12-elf -fPIC -shared -O2 -I/opt/OpenOrbis-PS4-Toolchain/include -L/opt/OpenOrbis-PS4-Toolchain/lib Main.cpp -o UltraCheatMenu.o -lkernel -lc -lc++
-          /opt/OpenOrbis-PS4-Toolchain/bin/linux/create-fself -in=UltraCheatMenu.o --out=UltraCheatMenu.prx --lib=UltraCheatMenu.prx --paid=0x3800000000000011
-
-      - name: Upload PRX Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: UltraCheatMenu-PRX
-          path: UltraCheatMenu.prx
-
-
-
-
-
-
+      - run: gh api repos/andreewmro-source/UltacheatPS4/contents/Main.cpp -H "Accept: application/vnd.github.raw" > Main.cpp
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: sudo apt-get update && sudo apt-get install -y clang lld unzip
+      - run: gh release download v0.5.3 -R OpenOrbis/OpenOrbis-PS4-Toolchain -p "*linux*.zip" -O tc.zip
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: sudo mkdir -p /opt/oo && sudo unzip -q tc.zip -d /opt/oo
+      - run: INC=$(find /opt/oo -name "include" -type d | head -n 1) && ROOT=$(dirname "$INC") && chmod +x "$ROOT/bin/linux/create-fself" && clang++ --target=x86_64-pc-freebsd12-elf -fPIC -shared -O2 -I"$INC" Main.cpp -o menu.o && "$ROOT/bin/linux/create-fself" -in=menu.o --out=UltraCheatMenu.prx --lib=UltraCheatMenu.prx --paid=0x3800000000000011
+      - run: gh release create v1.0 UltraCheatMenu.prx --title "UltraCheatMenu PS4" --notes "Ready"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           
